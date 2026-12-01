@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -60,5 +61,34 @@ func TestProviderSaveLimitRestOff(t *testing.T) {
 	post(`{"id":"agg2","name":"Aggregator 2","key":"sk-b","chat":"http://127.0.0.1:8318/v1","icon":"generic","new":true,"limitRestOff":true}`)
 	if p, _ := provider.Find("agg2"); p == nil || !p.LimitRestOff {
 		t.Fatal("added unticked, saved resting")
+	}
+}
+
+// A plugin's provider is an account, not a subscription's sign-in: its
+// editor offers the same switch, as a provider of the user's does.
+func TestPluginProviderTakesLimitRestOff(t *testing.T) {
+	takes := func(p provider.Provider) bool {
+		t.Helper()
+		b, err := json.Marshal(providerInfo(p, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var info map[string]any
+		if err := json.Unmarshal(b, &info); err != nil {
+			t.Fatal(err)
+		}
+		return info["takesLimitRestOff"] == true
+	}
+	if !takes(provider.PluginForTest("sensenova-token-plan", "sensenova")) {
+		t.Fatal("a plugin's provider doesn't offer the rest switch")
+	}
+	if !takes(provider.Provider{ID: "relay", Chat: "https://relay.example/v1"}) {
+		t.Fatal("a provider of the user's doesn't offer the rest switch")
+	}
+	if takes(provider.Provider{ID: "openai", Preset: "openai", Chat: "https://api.openai.example/v1"}) {
+		t.Fatal("a preset offers the rest switch")
+	}
+	if takes(provider.Provider{ID: "codex", Account: &provider.Account{Agent: "codex"}}) {
+		t.Fatal("a subscription's sign-in offers the rest switch")
 	}
 }

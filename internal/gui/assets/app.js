@@ -10171,8 +10171,10 @@ function drawEditor(p, presetID) {
   const sockAt = document.createComment("");
   advIn.append(sockAt);
   import("./socketrow.js").then(() => draft === certDraft && socketRow({ p, draft, at: sockAt, socketable, addressOf, remote: () => remote, show: (f) => { showSocket = f; f(); } }), statusErr);
-  // off, a 429 or quota refusal rests none of its keys (LimitRestOff, zoecats)
-  if (custom) {
+  // off, a 429 or quota refusal rests none of its keys (LimitRestOff,
+  // zoecats): a provider of the user's or a plugin's, not a preset or a
+  // subscription's sign-in
+  if (p?.takesLimitRestOff ?? custom) {
     const [rtk, rcb] = tick(t("Set it aside when out of quota or rate limited"), !draft.limitRestOff);
     rcb.onchange = () => { draft.limitRestOff = !rcb.checked; };
     advIn.append(...field(t("Rests"), rtk, t("Off: a 429 or an out-of-quota refusal doesn't rest its keys, and the next request is sent to it as usual. For a relay whose limits pass in a moment.")));
